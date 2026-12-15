@@ -1,0 +1,54 @@
+# ===== Unity 自動產生的資料夾（不需要進版控）=====
+/[Ll]ibrary/
+/[Tt]emp/
+/[Oo]bj/
+/[Bb]uild/
+/[Bb]uilds/
+/[Ll]ogs/
+/[Uu]ser[Ss]ettings/
+/[Mm]emoryCaptures/
+/[Rr]ecordings/
+# Asset Store 工具
+/[Aa]ssets/AssetStoreTools*
+# Gradle / Android
+.gradle/
+# IDE（Visual Studio / Rider / VS Code）
+.vs/
+.idea/
+.vscode/
+*.csproj
+*.unityproj
+*.sln
+*.slnx
+*.suo
+*.tmp
+*.user
+*.userprefs
+*.pidb
+*.booproj
+*.svd
+*.pdb
+*.mdb
+*.opendb
+*.VC.db
+# Unity 產生的 meta 檔「不」忽略（.meta 必須進版控）；下面只忽略除錯檔的 meta
+*.pidb.meta
+*.pdb.meta
+*.mdb.meta
+# Crashlytics
+crashlytics-build.properties
+# 打包結果
+*.apk
+*.aab
+*.unitypackage
+*.app
+# Burst / Addressables 自動產生
+/[Aa]ssets/[Ss]treamingAssets/aa.meta
+/[Aa]ssets/[Ss]treamingAssets/aa/*
+# 作業系統垃圾檔
+.DS_Store
+.DS_Store?
+._*
+Thumbs.db
+ehthumbs.db
+Desktop.ini
