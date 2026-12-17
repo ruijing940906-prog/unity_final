@@ -2,21 +2,24 @@ using UnityEngine;
 using UnityEngine.UI;
 
 /// <summary>
-/// 右側的開發者測試按鈕：快轉 1 回合、快轉 10 回合、數值全滿、數值全空。
+/// 右側的開發者測試按鈕：快轉 1 回合、快轉 10 回合、數值全滿、數值全空、清除提示已讀記錄。
 /// - 按鈕事件在程式裡綁定（AddListener），不需要在按鈕的 On Click() 手動設定。
 /// - 勾選「正式版隱藏」後，打包成非 Development Build 時整個面板會自動隱藏。
-/// - 第 3 步會再加上「清除提示已讀記錄」按鈕。
 /// </summary>
 public class DebugPanel : MonoBehaviour
 {
-    [Header("資料來源（拖場景中的 Pet 物件）")]
+    [Header("資料來源")]
+    [Tooltip("拖場景中的 Pet 物件")]
     [SerializeField] private PetStats _petStats;
+    [Tooltip("拖掛有 ClickTooltipManager 的 ActionBar 物件")]
+    [SerializeField] private ClickTooltipManager _tooltipManager;
 
     [Header("按鈕（拖 DebugPanel 底下的按鈕）")]
     [SerializeField] private Button _forward1Button;
     [SerializeField] private Button _forward10Button;
     [SerializeField] private Button _fillAllButton;
     [SerializeField] private Button _emptyAllButton;
+    [SerializeField] private Button _resetTipsButton;
 
     [Header("設定")]
     [Tooltip("快轉大按鈕一次快轉幾回合")]
@@ -38,6 +41,7 @@ public class DebugPanel : MonoBehaviour
         if (_forward10Button != null) _forward10Button.onClick.AddListener(OnForward10);
         if (_fillAllButton != null) _fillAllButton.onClick.AddListener(OnFillAll);
         if (_emptyAllButton != null) _emptyAllButton.onClick.AddListener(OnEmptyAll);
+        if (_resetTipsButton != null) _resetTipsButton.onClick.AddListener(OnResetTips);
     }
 
     private void OnDisable()
@@ -46,6 +50,7 @@ public class DebugPanel : MonoBehaviour
         if (_forward10Button != null) _forward10Button.onClick.RemoveListener(OnForward10);
         if (_fillAllButton != null) _fillAllButton.onClick.RemoveListener(OnFillAll);
         if (_emptyAllButton != null) _emptyAllButton.onClick.RemoveListener(OnEmptyAll);
+        if (_resetTipsButton != null) _resetTipsButton.onClick.RemoveListener(OnResetTips);
     }
 
     private void OnForward1()
@@ -66,5 +71,10 @@ public class DebugPanel : MonoBehaviour
     private void OnEmptyAll()
     {
         if (_petStats != null) _petStats.SetAllStats(0);
+    }
+
+    private void OnResetTips()
+    {
+        if (_tooltipManager != null) _tooltipManager.ResetAllTips();
     }
 }
