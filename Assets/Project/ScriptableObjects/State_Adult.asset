@@ -12,9 +12,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 9fbb71dffba7a254c8df31e3e444f9cb, type: 3}
   m_Name: State_Adult
   m_EditorClassIdentifier: Assembly-CSharp::PetStageData
-  stage: 0
-  stageName: "\u86CB"
-  normal: {fileID: 0}
+  stage: 2
+  stageName: "\u6210\u5E74"
+  normal: {fileID: 21300000, guid: d0ffffd0fea5434408d099cd0ea0c577, type: 3}
   happy: {fileID: 0}
   sad: {fileID: 0}
   eat: {fileID: 0}
