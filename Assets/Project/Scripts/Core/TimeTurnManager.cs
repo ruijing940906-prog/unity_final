@@ -32,6 +32,8 @@ public class TimeTurnManager : MonoBehaviour
 
     // 目前已累計但尚未滿一回合的秒數
     private float _elapsed = 0f;
+    // 快轉途中被要求停止（例如寵物生病、死亡、畢業）
+    private bool _stopFastForwardRequested;
 
     /// <summary>目前總回合數</summary>
     public int TotalTurns => _totalTurns;
@@ -89,16 +91,35 @@ public class TimeTurnManager : MonoBehaviour
     public void FastForward(int turns)
     {
         int count = Mathf.Clamp(turns, 0, _maxFastForwardTurns);
+        _stopFastForwardRequested = false;
         for (int i = 0; i < count; i++)
         {
+            if (_isPaused) break;               // 結局畫面等暫停時不再快轉
             ProcessTurn();
+            if (_stopFastForwardRequested) break; // 寵物生病等狀況，停下來讓玩家處理
         }
+        _stopFastForwardRequested = false;
     }
 
     /// <summary>暫停／恢復計時（小遊戲進行中由 GameFlowManager 呼叫）</summary>
     public void SetPaused(bool paused)
     {
         _isPaused = paused;
+    }
+
+    /// <summary>要求正在進行的快轉停下來（PetStats 在寵物生病、死亡、畢業時呼叫）</summary>
+    public void RequestStopFastForward()
+    {
+        _stopFastForwardRequested = true;
+    }
+
+    /// <summary>重新開局：回合數歸 0、計時歸 0、取消暫停</summary>
+    public void ResetAll()
+    {
+        _totalTurns = 0;
+        _elapsed = 0f;
+        _isPaused = false;
+        _stopFastForwardRequested = false;
     }
 
     /// <summary>重新開始計算目前這一回合的秒數（例如重新開局時使用）</summary>

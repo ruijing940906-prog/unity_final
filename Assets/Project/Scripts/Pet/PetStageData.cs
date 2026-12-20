@@ -22,9 +22,20 @@ public class PetStageData : ScriptableObject
     public Sprite eat;
     public Sprite sleep;
     public Sprite scared;
+    public Sprite sick;
+    public Sprite dead;
+
+    /// <summary>這個表情有沒有自己的圖（不算退回 Normal）</summary>
+    public bool HasOwnSprite(Expression expression) => GetOwnSprite(expression) != null;
 
     /// <summary>取得某個表情的圖；沒有就回傳 Normal（Normal 也沒有就回傳 null）</summary>
     public Sprite GetSprite(Expression expression)
+    {
+        Sprite sprite = GetOwnSprite(expression);
+        return sprite != null ? sprite : normal;
+    }
+
+    private Sprite GetOwnSprite(Expression expression)
     {
         Sprite sprite = null;
         switch (expression)
@@ -35,7 +46,9 @@ public class PetStageData : ScriptableObject
             case Expression.Eat: sprite = eat; break;
             case Expression.Sleep: sprite = sleep; break;
             case Expression.Scared: sprite = scared; break;
+            case Expression.Sick: sprite = sick; break;
+            case Expression.Dead: sprite = dead; break;
         }
-        return sprite != null ? sprite : normal;
+        return sprite;
     }
 }

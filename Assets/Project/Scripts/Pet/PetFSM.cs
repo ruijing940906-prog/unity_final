@@ -7,7 +7,8 @@ using UnityEngine;
 /// - 進食、洗澡是「限時動作」：持續 _actionDuration 秒後自動回到 Idle。
 /// - 睡眠：體力每秒回升，體力滿或玩家按「起床」就醒來。
 /// - 動作中（IsBusy）會拒絕新的指令，避免連點造成動作打架；睡眠中只接受「起床」。
-/// - 不在忙的時候，會依數值自動切換 Idle / Hungry / Tired（只是表情差異，不算忙碌）。
+/// - 不在忙的時候，會依數值自動切換 Idle / Hungry / Tired / Sick（只是表情差異，不算忙碌）。
+/// - 生病時仍可以餵食、洗澡、睡覺（照顧好就會痊癒）；死亡後拒絕所有動作。
 /// </summary>
 public class PetFSM : MonoBehaviour
 {
@@ -54,12 +55,20 @@ public class PetFSM : MonoBehaviour
 
     private void OnEnable()
     {
-        if (_petStats != null) _petStats.OnStatsChanged += HandleStatsChanged;
+        if (_petStats == null) return;
+        _petStats.OnStatsChanged += HandleStatsChanged;
+        _petStats.OnSickChanged += HandleSickChanged;
+        _petStats.OnDied += HandleDied;
+        _petStats.OnReset += HandleReset;
     }
 
     private void OnDisable()
     {
-        if (_petStats != null) _petStats.OnStatsChanged -= HandleStatsChanged;
+        if (_petStats == null) return;
+        _petStats.OnStatsChanged -= HandleStatsChanged;
+        _petStats.OnSickChanged -= HandleSickChanged;
+        _petStats.OnDied -= HandleDied;
+        _petStats.OnReset -= HandleReset;
     }
 
     private void Start()
@@ -105,6 +114,9 @@ public class PetFSM : MonoBehaviour
     /// </summary>
     public bool TryDoAction(PetAction action)
     {
+        // 死掉或遊戲結束後不接受任何動作
+        if (_state == PetState.Dead || (_petStats != null && _petStats.IsGameOver)) return false;
+
         // 睡覺中：只有再按一次「睡覺」才會起床
         if (_state == PetState.Sleeping)
         {
@@ -189,6 +201,8 @@ public class PetFSM : MonoBehaviour
     /// <summary>不忙的時候，依數值決定是「待機」「飢餓」還是「疲憊」</summary>
     private PetState GetIdleLikeState()
     {
+        if (_petStats.IsDead) return PetState.Dead;
+        if (_petStats.IsSick) return PetState.Sick;
         if (_petStats.Hunger <= _hungryThreshold) return PetState.Hungry;
         if (_petStats.Stamina <= _tiredThreshold) return PetState.Tired;
         return PetState.Idle;
@@ -197,7 +211,26 @@ public class PetFSM : MonoBehaviour
     /// <summary>數值改變時，如果沒在忙，就重新判斷待機／飢餓／疲憊</summary>
     private void HandleStatsChanged()
     {
-        if (IsBusy || _state == PetState.Scared) return;
+        if (IsBusy || _state == PetState.Scared || _state == PetState.Dead) return;
         ChangeState(GetIdleLikeState());
+    }
+
+    /// <summary>生病或病好：沒在忙就立刻換狀態（忙完會自己判斷）</summary>
+    private void HandleSickChanged(bool sick)
+    {
+        if (IsBusy || _state == PetState.Dead) return;
+        ChangeState(GetIdleLikeState());
+    }
+
+    /// <summary>死亡：不管在做什麼都立刻進入 Dead</summary>
+    private void HandleDied()
+    {
+        ChangeState(PetState.Dead);
+    }
+
+    /// <summary>重新開局：回到待機</summary>
+    private void HandleReset()
+    {
+        ChangeState(PetState.Idle);
     }
 }

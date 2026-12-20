@@ -32,6 +32,8 @@ public class MiniGameManager : MonoBehaviour
     [SerializeField] private float _gameDuration = 30f;
     [Tooltip("開始前倒數幾秒")]
     [SerializeField] private int _countdownSeconds = 3;
+    [Tooltip("倒數結束時顯示的文字")]
+    [SerializeField] private string _startText = "START!";
 
     [Header("生成")]
     [Tooltip("一開始每隔幾秒掉一個")]
@@ -94,7 +96,7 @@ public class MiniGameManager : MonoBehaviour
             yield return _oneSecond;
         }
 
-        if (_countdownText != null) _countdownText.text = "開始！";
+        if (_countdownText != null) _countdownText.text = _startText;
         _isPlaying = true;
         if (_player != null) _player.CanMove = true;
 

@@ -56,6 +56,8 @@ public class PetStatusUI : MonoBehaviour
             case PetState.Tired: return "好累…";
             case PetState.Hungry: return "肚子餓…";
             case PetState.Playing: return "玩遊戲中";
+            case PetState.Sick: return "生病了…快照顧牠！";
+            case PetState.Dead: return "…";
             default: return state.ToString();
         }
     }

@@ -30,6 +30,8 @@ public class GameFlowManager : MonoBehaviour
     [SerializeField] private TMP_Text _resultScoreText;
     [SerializeField] private TMP_Text _resultHappyText;
     [SerializeField] private Button _resultBackButton;
+    [Tooltip("「再玩一次」按鈕")]
+    [SerializeField] private Button _resultReplayButton;
 
     [Header("目前狀態（觀察用）")]
     [SerializeField] private GameState _state = GameState.Main;
@@ -56,6 +58,7 @@ public class GameFlowManager : MonoBehaviour
         if (_petFsm != null) _petFsm.OnPlayRequested += StartMiniGame;
         if (_miniGame != null) _miniGame.OnGameFinished += ShowResult;
         if (_resultBackButton != null) _resultBackButton.onClick.AddListener(BackToMain);
+        if (_resultReplayButton != null) _resultReplayButton.onClick.AddListener(ReplayMiniGame);
     }
 
     private void OnDisable()
@@ -63,6 +66,7 @@ public class GameFlowManager : MonoBehaviour
         if (_petFsm != null) _petFsm.OnPlayRequested -= StartMiniGame;
         if (_miniGame != null) _miniGame.OnGameFinished -= ShowResult;
         if (_resultBackButton != null) _resultBackButton.onClick.RemoveListener(BackToMain);
+        if (_resultReplayButton != null) _resultReplayButton.onClick.RemoveListener(ReplayMiniGame);
     }
 
     private void Start()
@@ -76,6 +80,7 @@ public class GameFlowManager : MonoBehaviour
     public void StartMiniGame()
     {
         if (_state != GameState.Main || _miniGame == null) return;
+        if (_petStats != null && _petStats.IsGameOver) return;
 
         _state = GameState.MiniGame;
         if (TimeTurnManager.Instance != null) TimeTurnManager.Instance.SetPaused(true);
@@ -98,6 +103,15 @@ public class GameFlowManager : MonoBehaviour
         if (_resultScoreText != null) _resultScoreText.SetText("得分：{0}", score);
         if (_resultHappyText != null) _resultHappyText.SetText("快樂度 +{0}", gained);
         if (_resultPanel != null) _resultPanel.SetActive(true);
+    }
+
+    /// <summary>結算畫面按「再玩一次」：直接開新的一局</summary>
+    public void ReplayMiniGame()
+    {
+        if (_state != GameState.Result || _miniGame == null) return;
+        _state = GameState.MiniGame;
+        if (_resultPanel != null) _resultPanel.SetActive(false);
+        _miniGame.StartGame();
     }
 
     /// <summary>從結算畫面回到主畫面</summary>

@@ -25,8 +25,10 @@ public class StatBarUI : MonoBehaviour
     [SerializeField] private TMP_Text _happinessValueText;
 
     [Header("資訊文字（可不填）")]
-    [Tooltip("顯示：第 N 回合")]
+    [Tooltip("顯示：DAY N")]
     [SerializeField] private TMP_Text _turnText;
+    [Tooltip("幾回合算一天（DAY N 用）")]
+    [SerializeField] private int _turnsPerDay = 5;
     [Tooltip("顯示：成長階段")]
     [SerializeField] private TMP_Text _stageText;
     [Tooltip("顯示：便便數量")]
@@ -44,6 +46,7 @@ public class StatBarUI : MonoBehaviour
             _petStats.OnStatsChanged += RefreshStats;
             _petStats.OnPoopCountChanged += RefreshPoop;
             _petStats.OnStageChanged += RefreshStage;
+            _petStats.OnReset += RefreshAfterReset;
         }
         if (TimeTurnManager.Instance != null)
             TimeTurnManager.Instance.OnTurnPassed += RefreshTurn;
@@ -56,6 +59,7 @@ public class StatBarUI : MonoBehaviour
             _petStats.OnStatsChanged -= RefreshStats;
             _petStats.OnPoopCountChanged -= RefreshPoop;
             _petStats.OnStageChanged -= RefreshStage;
+            _petStats.OnReset -= RefreshAfterReset;
         }
         if (TimeTurnManager.Instance != null)
             TimeTurnManager.Instance.OnTurnPassed -= RefreshTurn;
@@ -116,8 +120,13 @@ public class StatBarUI : MonoBehaviour
 
     private void RefreshTurn(int totalTurns)
     {
-        if (_turnText != null) _turnText.SetText("第 {0} 回合", totalTurns);
+        if (_turnText == null) return;
+        int day = totalTurns / Mathf.Max(1, _turnsPerDay) + 1;
+        _turnText.SetText("DAY {0}", day);
     }
+
+    /// <summary>重新開局後把 DAY 歸回 1</summary>
+    private void RefreshAfterReset() => RefreshTurn(0);
 
     /// <summary>設定一條數值條與它的數字（欄位沒拖就跳過，不會報錯）</summary>
     private static void SetBar(Slider slider, TMP_Text valueText, int value)
