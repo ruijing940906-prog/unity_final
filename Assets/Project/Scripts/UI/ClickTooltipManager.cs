@@ -168,6 +168,15 @@ public class ClickTooltipManager : MonoBehaviour
         Debug.Log("[ClickTooltipManager] 已清除所有提示已讀記錄");
     }
 
+    /// <summary>把所有提示標成已讀（選單的「跳過教學」用）</summary>
+    public void MarkAllTipsSeen()
+    {
+        foreach (PetAction action in Enum.GetValues(typeof(PetAction)))
+            PlayerPrefs.SetInt(GetKey(action), 1);
+        PlayerPrefs.Save();
+        Debug.Log("[ClickTooltipManager] 已跳過所有新手提示");
+    }
+
     private string GetTitle(PetAction action)
     {
         switch (action)
