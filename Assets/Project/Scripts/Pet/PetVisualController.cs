@@ -8,6 +8,7 @@ using UnityEngine.UI;
 /// - 程式只呼叫 SetExpression()，不直接引用任何圖片；圖片都放在 PetStageData。
 /// - 缺圖時：該階段的表情 → 該階段的 Normal → 全域佔位圖，絕不噴 NullReferenceException。
 /// - 生病時角色染成淡綠色、死亡時變灰半透明（沒畫生病／死亡圖也看得出來）。
+/// - 12/21：支援四種寵物（拖入 PetSpeciesPicker 後依種類取圖，重新開始會換下一種）。
 /// - 第 6 步會在這裡加入更多 Squash & Stretch 與粒子特效。
 /// </summary>
 public class PetVisualController : MonoBehaviour
@@ -19,7 +20,11 @@ public class PetVisualController : MonoBehaviour
     [Header("顯示角色的 Image（拖 PetImage）")]
     [SerializeField] private Image _petImage;
 
-    [Header("各階段的圖片資料（依序：蛋、幼年、成年）")]
+    [Header("寵物種類（四種寵物，拖 Managers 或掛 PetSpeciesPicker 的物件）")]
+    [Tooltip("有拖的話依目前寵物種類取圖；沒拖就用下面的 Stage Data List（單一寵物）")]
+    [SerializeField] private PetSpeciesPicker _speciesPicker;
+
+    [Header("各階段的圖片資料（沒有 Species Picker 時使用：蛋、幼年、成年）")]
     [SerializeField] private PetStageData[] _stageDataList;
 
     [Header("全域佔位圖（所有圖都找不到時使用）")]
@@ -60,6 +65,7 @@ public class PetVisualController : MonoBehaviour
             _petStats.OnReset += HandleReset;
         }
         if (_petFsm != null) _petFsm.OnStateChanged += HandleStateChanged;
+        if (_speciesPicker != null) _speciesPicker.OnSpeciesChanged += HandleSpeciesChanged;
     }
 
     private void OnDisable()
@@ -71,6 +77,7 @@ public class PetVisualController : MonoBehaviour
             _petStats.OnReset -= HandleReset;
         }
         if (_petFsm != null) _petFsm.OnStateChanged -= HandleStateChanged;
+        if (_speciesPicker != null) _speciesPicker.OnSpeciesChanged -= HandleSpeciesChanged;
     }
 
     private void Start()
@@ -123,6 +130,13 @@ public class PetVisualController : MonoBehaviour
     private void HandleStatsChanged() { if (_bounceRoutine == null) RefreshExpression(); }
     private void HandleStateChanged(PetState state) => RefreshExpression();
     private void HandleReset() => RefreshExpression();
+    private void HandleSpeciesChanged(PetSpeciesData species) => RefreshExpression();
+
+    /// <summary>目前畫面上的角色圖（小遊戲接的角色會用到）</summary>
+    public Sprite CurrentSprite => _petImage != null ? _petImage.sprite : null;
+
+    /// <summary>目前寵物種類（沒有用四種寵物時回傳 null）</summary>
+    public PetSpeciesData CurrentSpecies => _speciesPicker != null ? _speciesPicker.Current : null;
 
     /// <summary>依目前狀態與數值決定表情</summary>
     private void RefreshExpression()
@@ -164,7 +178,14 @@ public class PetVisualController : MonoBehaviour
 
         Sprite sprite = null;
         PetStageData data = GetStageData();
-        if (data != null) sprite = data.GetSprite(_currentExpression); // 表情 → 該階段 Normal
+        if (data != null)
+        {
+            // 生病沒有專屬圖時，固定用難過臉（再染綠色）
+            if (_currentExpression == Expression.Sick && !data.HasOwnSprite(Expression.Sick))
+                sprite = data.GetSprite(Expression.Sad);
+            else
+                sprite = data.GetSprite(_currentExpression); // 表情 → 該階段 Normal
+        }
         if (sprite == null) sprite = _placeholderSprite;                 // → 全域佔位圖
 
         _petImage.sprite = sprite;
@@ -181,7 +202,13 @@ public class PetVisualController : MonoBehaviour
     /// <summary>找出目前階段對應的 PetStageData（找不到回傳 null）</summary>
     private PetStageData GetStageData()
     {
-        if (_stageDataList == null || _petStats == null) return null;
+        if (_petStats == null) return null;
+
+        // 四種寵物：依目前種類取這個階段的圖
+        if (_speciesPicker != null && _speciesPicker.Current != null)
+            return _speciesPicker.Current.GetStage(_petStats.Stage);
+
+        if (_stageDataList == null) return null;
 
         for (int i = 0; i < _stageDataList.Length; i++)
         {

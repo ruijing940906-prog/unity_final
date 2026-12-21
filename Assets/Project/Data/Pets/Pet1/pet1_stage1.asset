@@ -1,0 +1,24 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9fbb71dffba7a254c8df31e3e444f9cb, type: 3}
+  m_Name: pet1_stage1
+  m_EditorClassIdentifier: Assembly-CSharp::PetStageData
+  stage: 0
+  stageName: "\u86CB"
+  normal: {fileID: 21300000, guid: e51261ee878da1c4ba41f7b14ed2b54e, type: 3}
+  happy: {fileID: 0}
+  sad: {fileID: 21300000, guid: 7ea5d29bfa4fb5b47bdc58204c2c80e2, type: 3}
+  eat: {fileID: 21300000, guid: 8d4b4dcceeebac84c9f0b8d25ca10bde, type: 3}
+  sleep: {fileID: 21300000, guid: 738118b10a3930d46a2d87564b7126ee, type: 3}
+  scared: {fileID: 0}
+  sick: {fileID: 0}
+  dead: {fileID: 0}
