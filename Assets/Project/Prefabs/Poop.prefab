@@ -12,6 +12,7 @@ GameObject:
   - component: {fileID: 7720702055963298252}
   - component: {fileID: 1144886104790659593}
   - component: {fileID: 8123038005621473205}
+  - component: {fileID: 882975004601009329}
   m_Layer: 5
   m_Name: Poop
   m_TagString: Untagged
@@ -66,7 +67,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_Sprite: {fileID: 21300000, guid: f1534fa819d29814498811f576420863, type: 3}
+  m_Sprite: {fileID: 21300000, guid: 2d1d44d5091ca5b49b21d20043a73ea8, type: 3}
   m_Type: 0
   m_PreserveAspect: 0
   m_FillCenter: 1
@@ -90,3 +91,20 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::FallingItem
   _type: 1
   _scoreValue: -5
+--- !u!114 &882975004601009329
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 9048774045348241274}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 00f669d1e3d34b840b7991a1a89adfb7, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::SpriteFlipbook
+  _frames:
+  - {fileID: 21300000, guid: 2d1d44d5091ca5b49b21d20043a73ea8, type: 3}
+  - {fileID: 21300000, guid: 3cb7c3448e04a2348aef3616d2a4328a, type: 3}
+  _frameTime: 0.5
+  _randomStart: 1
