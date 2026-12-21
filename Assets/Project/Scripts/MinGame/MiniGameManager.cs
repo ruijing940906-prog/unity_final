@@ -5,7 +5,7 @@ using TMPro;
 using UnityEngine;
 
 /// <summary>
-/// 30 秒接愛心小遊戲。
+/// 接愛心小遊戲（時間在 Inspector 的 Game Duration 設定，12/21 改 20 秒）。
 /// 流程：StartGame() → 3-2-1 倒數 → 遊戲 30 秒（掉落愛心與便便，越來越快）→ 結束：回收全部掉落物 → 觸發 OnGameFinished(分數)。
 /// - 掉落物用 ObjectPool 重複使用。
 /// - 移動與碰撞都在這裡統一處理：用矩形重疊判斷是否接到（UI 物件不需要 Collider / Rigidbody / Tag）。
@@ -29,7 +29,7 @@ public class MiniGameManager : MonoBehaviour
 
     [Header("時間")]
     [Tooltip("遊戲時間（秒）")]
-    [SerializeField] private float _gameDuration = 30f;
+    [SerializeField] private float _gameDuration = 20f;
     [Tooltip("開始前倒數幾秒")]
     [SerializeField] private int _countdownSeconds = 3;
     [Tooltip("倒數結束時顯示的文字")]
@@ -197,6 +197,12 @@ public class MiniGameManager : MonoBehaviour
     {
         StopGameImmediately();
         OnGameFinished?.Invoke(_score);
+    }
+
+    /// <summary>中途離開：停止遊戲、回收掉落物，不觸發 OnGameFinished（不加快樂度）</summary>
+    public void AbortGame()
+    {
+        StopGameImmediately();
     }
 
     /// <summary>停止遊戲並回收所有掉落物</summary>
