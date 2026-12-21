@@ -8,6 +8,7 @@ using UnityEngine.UI;
 /// 2. 標題文字淡入 → 「點擊開始」閃爍
 /// 3. 玩家點畫面任何地方（或等待自動開始）→ 整個標題畫面淡出 → 進入遊戲、恢復計時
 /// 旁邊的小裝飾用 FloatWiggle 讓它們動動。
+/// 12/21：新增 ShowAgain()，「再養一隻」／選單「重新開始」後回到標題頁。
 /// </summary>
 public class TitleScreen : MonoBehaviour
 {
@@ -52,6 +53,22 @@ public class TitleScreen : MonoBehaviour
             Debug.LogError("[TitleScreen] 沒有拖入 Title Panel。");
             return;
         }
+        Open();
+    }
+
+    /// <summary>重新顯示標題頁（重新開始時呼叫）</summary>
+    public void ShowAgain()
+    {
+        if (_titlePanel == null) return;
+        StopAllCoroutines();
+        Open();
+    }
+
+    private void Open()
+    {
+        _canStart = false;
+        _closing = false;
+        if (_startButton != null) _startButton.interactable = true;
         _titlePanel.gameObject.SetActive(true);
         _titlePanel.alpha = 1f;
         if (_titleLogo != null) _titleLogo.alpha = 0f;

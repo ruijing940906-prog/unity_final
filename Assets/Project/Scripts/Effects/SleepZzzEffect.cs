@@ -6,6 +6,7 @@ using UnityEngine.UI;
 /// 每隔一段時間冒出一個 Z → 往右上飄、左右輕晃、慢慢變大 → 淡出消失。
 /// 用物件池（一開始就複製好幾個 Z），播放中不會再 Instantiate。
 /// 掛在一個空物件 ZzzEmitter 上（放在角色頭的右上方），底下放一個 Z 的 Image 當範本。
+/// 12/21 新增 Active State：可以改成別的狀態時才冒（例如 Cleaning 洗澡冒泡泡），預設仍是 Sleeping。
 /// </summary>
 public class SleepZzzEffect : MonoBehaviour
 {
@@ -14,6 +15,8 @@ public class SleepZzzEffect : MonoBehaviour
     [SerializeField] private PetFSM _petFsm;
     [Tooltip("Z 的範本 Image（ZzzEmitter 底下的子物件，取消勾選隱藏也可以）")]
     [SerializeField] private Image _zTemplate;
+    [Tooltip("寵物在哪個狀態時才冒出來（睡覺 = Sleeping，洗澡泡泡 = Cleaning）")]
+    [SerializeField] private PetState _activeState = PetState.Sleeping;
 
     [Header("數量與頻率")]
     [Tooltip("物件池大小（同時最多幾個 Z）")]
@@ -97,7 +100,7 @@ public class SleepZzzEffect : MonoBehaviour
     private void HandleStateChanged(PetState state)
     {
         bool wasSleeping = _sleeping;
-        _sleeping = state == PetState.Sleeping;
+        _sleeping = state == _activeState;
         if (_sleeping && !wasSleeping) _spawnTimer = _spawnInterval; // 一睡著馬上冒第一個
         // 醒來時不立刻清掉，讓已經飄出來的 Z 自然淡出
     }

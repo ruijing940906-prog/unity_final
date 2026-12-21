@@ -16,6 +16,12 @@ public class MiniGameManager : MonoBehaviour
     /// <summary>遊戲結束時觸發，參數 = 最終得分</summary>
     public event Action<int> OnGameFinished;
 
+    /// <summary>接到掉落物時觸發，參數 = 掉落物種類（Heart / Poop）。給音效用。</summary>
+    public event Action<FallingItem.ItemType> OnItemCaught;
+
+    /// <summary>開場倒數每跳一下觸發，參數 = 剩幾秒（3、2、1），0 = START!。給音效用。</summary>
+    public event Action<int> OnCountdownTick;
+
     [Header("場景物件")]
     [SerializeField] private RectTransform _playArea;
     [SerializeField] private PlayerCatcher _player;
@@ -93,10 +99,12 @@ public class MiniGameManager : MonoBehaviour
         for (int i = _countdownSeconds; i > 0; i--)
         {
             if (_countdownText != null) _countdownText.SetText("{0}", i);
+            OnCountdownTick?.Invoke(i);
             yield return _oneSecond;
         }
 
         if (_countdownText != null) _countdownText.text = _startText;
+        OnCountdownTick?.Invoke(0);
         _isPlaying = true;
         if (_player != null) _player.CanMove = true;
 
@@ -167,6 +175,7 @@ public class MiniGameManager : MonoBehaviour
             if (_player != null && IsOverlapping(item.Rect, _player.Rect))
             {
                 AddScore(item.ScoreValue);
+                OnItemCaught?.Invoke(item.Type);
                 pool.Release(item);
             }
             else if (pos.y < bottomY - item.Rect.rect.height)

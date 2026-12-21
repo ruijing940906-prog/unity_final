@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, height=device-height, initial-scale=1.0, user-scalable=no">
+  <title>tamagotchi</title>
+  <link rel="icon" type="image/png" href="favicon.png">
+  <style>
+    /* 想換底色：改下面這一個顏色就好 */
+    :root { --bg: #fdf3dc; --text: #6e4834; --bar: #f6a5b5; }
+    html, body { margin: 0; height: 100%; overflow: hidden; background: var(--bg); }
+    body {
+      display: flex; align-items: center; justify-content: center;
+      font-family: "Microsoft JhengHei", "PingFang TC", "Noto Sans TC", sans-serif;
+    }
+    #wrap {
+      position: relative;
+      width: min(100vw, calc(100vh * 16 / 9));
+      aspect-ratio: 16 / 9;
+    }
+    #unity-canvas { width: 100%; height: 100%; display: block; background: var(--bg); outline: none; }
+    #loading {
+      position: absolute; inset: 0;
+      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px;
+      background: var(--bg); color: var(--text); font-size: 18px;
+      transition: opacity .4s;
+    }
+    #loading .logo { width: 96px; height: 96px; animation: wobble 1.2s ease-in-out infinite; }
+    @keyframes wobble { 0%,100% { transform: rotate(-6deg); } 50% { transform: rotate(6deg); } }
+    #loading .bar { width: 240px; height: 10px; border-radius: 5px; background: rgba(110,72,52,.15); overflow: hidden; }
+    #fill { width: 0%; height: 100%; background: var(--bar); transition: width .2s; }
+    #error { display: none; position: absolute; left: 0; right: 0; bottom: 12px; text-align: center; color: #c0392b; font-size: 14px; }
+  </style>
+</head>
+<body>
+  <div id="wrap">
+    <canvas id="unity-canvas" width="960" height="540" tabindex="-1"></canvas>
+    <div id="loading">
+      <img class="logo" src="logo.png" alt="">
+      <div class="bar"><div id="fill"></div></div>
+      <div id="percent">載入中… 0%</div>
+    </div>
+    <div id="error"></div>
+  </div>
+
+  <script src="Build/WebBuild.loader.js"></script>
+  <script>
+    var loading = document.getElementById("loading");
+    var fill = document.getElementById("fill");
+    var percent = document.getElementById("percent");
+
+    createUnityInstance(document.getElementById("unity-canvas"), {
+      arguments: [],
+      dataUrl: "Build/WebBuild.data",
+      frameworkUrl: "Build/WebBuild.framework.js",
+      codeUrl: "Build/WebBuild.wasm",
+      streamingAssetsUrl: "StreamingAssets",
+      companyName: "final",
+      productName: "tamagotchi",
+      productVersion: "1.0",
+    }, function (progress) {
+      var p = Math.round(progress * 100);
+      fill.style.width = p + "%";
+      percent.textContent = "載入中… " + p + "%";
+    }).then(function () {
+      loading.style.opacity = "0";
+      setTimeout(function () { loading.style.display = "none"; }, 400);
+    }).catch(function (message) {
+      var e = document.getElementById("error");
+      e.style.display = "block";
+      e.textContent = "載入失敗：" + message;
+    });
+  </script>
+</body>
+</html>

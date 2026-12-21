@@ -7,11 +7,16 @@ using UnityEngine.UI;
 /// - 訂閱 PetStats.OnDied、PetStats.OnGraduated。
 /// - 顯示時暫停回合計時；重新開局時重置 PetStats 與 TimeTurnManager。
 /// - 評語文字全部可以在 Inspector 修改。
+/// - 12/21：畢業插圖沒拖的話，自動用「目前這隻寵物」的開心圖（四種寵物各自不同）。
 /// </summary>
 public class EndingManager : MonoBehaviour
 {
     [Header("資料來源（拖 Pet 物件）")]
     [SerializeField] private PetStats _petStats;
+    [Tooltip("拖掛 TitleScreen 的物件；重新開始後回到標題頁（沒拖會自己找）")]
+    [SerializeField] private TitleScreen _titleScreen;
+    [Tooltip("拖 Pet（有 PetVisualController 的物件），畢業時用目前寵物的開心圖")]
+    [SerializeField] private PetVisualController _petVisual;
 
     [Header("結局畫面（拖 EndingPanel 與底下物件）")]
     [SerializeField] private GameObject _endingPanel;
@@ -21,7 +26,7 @@ public class EndingManager : MonoBehaviour
     [SerializeField] private Image _endingImage;
     [SerializeField] private Button _restartButton;
 
-    [Header("結局插圖（可不填，不填就隱藏插圖）")]
+    [Header("結局插圖（畢業不填 = 用目前寵物的開心圖；死亡不填 = 隱藏插圖）")]
     [SerializeField] private Sprite _graduateSprite;
     [SerializeField] private Sprite _deadSprite;
 
@@ -74,7 +79,31 @@ public class EndingManager : MonoBehaviour
         else if (averageCare >= _goodThreshold) body = _goodBody;
         else body = _poorBody;
 
-        Show(_graduateTitle, body + "\n\n平均照顧分數：" + averageCare, _graduateSprite);
+        Sprite sprite = _graduateSprite;
+        if (sprite == null) sprite = FindPetHappySprite();
+        Show(_graduateTitle, body + "\n\n平均照顧分數：" + averageCare, sprite);
+    }
+
+    /// <summary>找目前這隻寵物、目前階段的開心圖；找不到就用畫面上正在顯示的寵物圖</summary>
+    private Sprite FindPetHappySprite()
+    {
+        if (_petVisual == null) _petVisual = FindFirstObjectByType<PetVisualController>();
+        if (_petVisual == null)
+        {
+            Debug.LogWarning("[EndingManager] 找不到 PetVisualController，畢業插圖會是空的。請把 Pet 拖進 Pet Visual 欄位。");
+            return null;
+        }
+
+        Sprite sprite = null;
+        PetSpeciesData species = _petVisual.CurrentSpecies;
+        if (species != null && _petStats != null)
+        {
+            PetStageData data = species.GetStage(_petStats.Stage);
+            if (data != null) sprite = data.GetSprite(Expression.Happy);
+        }
+        if (sprite == null) sprite = _petVisual.CurrentSprite;
+        if (sprite == null) Debug.LogWarning("[EndingManager] 這隻寵物沒有可用的圖，畢業插圖會是空的。");
+        return sprite;
     }
 
     private void Show(string title, string body, Sprite sprite)
@@ -86,6 +115,7 @@ public class EndingManager : MonoBehaviour
         if (_endingImage != null)
         {
             _endingImage.sprite = sprite;
+            _endingImage.preserveAspect = true;
             _endingImage.gameObject.SetActive(sprite != null);
         }
         if (_endingPanel != null) _endingPanel.SetActive(true);
@@ -97,5 +127,9 @@ public class EndingManager : MonoBehaviour
         if (TimeTurnManager.Instance != null) TimeTurnManager.Instance.ResetAll();
         if (_petStats != null) _petStats.ResetAll();
         if (_endingPanel != null) _endingPanel.SetActive(false);
+
+        // 回到標題頁（標題頁會暫停計時，點下去才開始）
+        if (_titleScreen == null) _titleScreen = FindFirstObjectByType<TitleScreen>(FindObjectsInactive.Include);
+        if (_titleScreen != null) _titleScreen.ShowAgain();
     }
 }

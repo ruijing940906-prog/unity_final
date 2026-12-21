@@ -8,6 +8,8 @@ using UnityEngine.UI;
 /// - 程式只呼叫 SetExpression()，不直接引用任何圖片；圖片都放在 PetStageData。
 /// - 缺圖時：該階段的表情 → 該階段的 Normal → 全域佔位圖，絕不噴 NullReferenceException。
 /// - 生病時角色染成淡綠色、死亡時變灰半透明（沒畫生病／死亡圖也看得出來）。
+/// - 12/21：進食時 Normal ↔ Eat 兩張圖輪流切換（像在咀嚼），並跟著一點點放大縮小。
+/// - 12/21：睡覺（慢慢呼吸）、洗澡（左右扭）、玩耍（輕輕跳）也會動，但不換圖。
 /// - 12/21：支援四種寵物（拖入 PetSpeciesPicker 後依種類取圖，重新開始會換下一種）。
 /// - 第 6 步會在這裡加入更多 Squash & Stretch 與粒子特效。
 /// </summary>
@@ -45,11 +47,42 @@ public class PetVisualController : MonoBehaviour
     [SerializeField] private float _bounceDuration = 0.35f;
     [SerializeField] private float _bounceAmount = 0.2f;
 
+    [Header("進食咀嚼（Eating 狀態時 Normal ↔ Eat 輪切）")]
+    [Tooltip("每張圖停留幾秒（越小嚼越快）")]
+    [SerializeField] private float _chewInterval = 0.25f;
+    [Tooltip("咀嚼時縮放幅度（0.05 = 張嘴時放大 5%）")]
+    [SerializeField] private float _chewScale = 0.05f;
+    [Tooltip("縮放跟上的速度（越大越俐落）")]
+    [SerializeField] private float _chewScaleSpeed = 18f;
+
+    [Header("睡覺：慢慢呼吸")]
+    [Tooltip("呼吸幅度（0.03 = 3%，0 = 不動）")]
+    [SerializeField] private float _sleepBreathAmount = 0.03f;
+    [Tooltip("每秒呼吸幾次")]
+    [SerializeField] private float _sleepBreathSpeed = 0.4f;
+
+    [Header("洗澡：左右扭")]
+    [Tooltip("左右扭的角度（度，0 = 不動）")]
+    [SerializeField] private float _cleanWiggleAngle = 5f;
+    [Tooltip("每秒扭幾次")]
+    [SerializeField] private float _cleanWiggleSpeed = 2.5f;
+
+    [Header("玩耍：輕輕跳")]
+    [Tooltip("跳動時壓扁／拉長幅度（0 = 不動）")]
+    [SerializeField] private float _playHopAmount = 0.05f;
+    [Tooltip("每秒跳幾下")]
+    [SerializeField] private float _playHopSpeed = 2f;
+
     [Header("目前顯示（觀察用）")]
     [SerializeField] private Expression _currentExpression = Expression.Normal;
 
     private Coroutine _bounceRoutine;
     private Vector3 _baseScale = Vector3.one;
+    private float _chewTimer;
+    private bool _chewShowNormal;   // 輪切中：true = 顯示 Normal 圖（閉嘴）
+    private bool _wasChewing;
+    private bool _wasIdleMoving;
+    private float _idleMoveTime;
 
     private void Awake()
     {
@@ -93,6 +126,11 @@ public class PetVisualController : MonoBehaviour
     /// <summary>設定表情並立即換圖</summary>
     public void SetExpression(Expression expression)
     {
+        if (expression != _currentExpression && expression == Expression.Eat)
+        {
+            _chewTimer = 0f;
+            _chewShowNormal = false; // 一開始先張嘴（Eat 圖）
+        }
         _currentExpression = expression;
         ApplySprite();
     }
@@ -124,6 +162,94 @@ public class PetVisualController : MonoBehaviour
         RefreshExpression(); // 彈完回到原本該有的表情
     }
 
+    // ===== 進食咀嚼 =====
+
+    private void Update()
+    {
+        if (_petImage == null) return;
+        UpdateStateMotion();
+        bool chewing = _currentExpression == Expression.Eat && _bounceRoutine == null;
+        RectTransform rt = _petImage.rectTransform;
+
+        if (!chewing)
+        {
+            if (_wasChewing)
+            {
+                _wasChewing = false;
+                if (_bounceRoutine == null) rt.localScale = _baseScale; // 吃完回到原本大小
+            }
+            return;
+        }
+        _wasChewing = true;
+
+        // 輪切 Normal ↔ Eat
+        _chewTimer += Time.deltaTime;
+        if (_chewInterval > 0f && _chewTimer >= _chewInterval)
+        {
+            _chewTimer -= _chewInterval;
+            _chewShowNormal = !_chewShowNormal;
+            ApplySprite();
+        }
+
+        // 張嘴（Eat 圖）時放大一點、閉嘴（Normal 圖）時回到原本大小，平滑過去
+        float target = _chewShowNormal ? 1f : 1f + _chewScale;
+        float current = _baseScale.x != 0f ? rt.localScale.x / _baseScale.x : 1f;
+        float k = 1f - Mathf.Exp(-_chewScaleSpeed * Time.deltaTime);
+        float s = Mathf.Lerp(current, target, k);
+        rt.localScale = new Vector3(_baseScale.x * s, _baseScale.y * s, _baseScale.z);
+    }
+
+    // ===== 睡覺／洗澡／玩耍的晃動（不換圖）=====
+
+    private void UpdateStateMotion()
+    {
+        RectTransform rt = _petImage.rectTransform;
+        PetState state = _petFsm != null ? _petFsm.State : PetState.Idle;
+        bool moving = _bounceRoutine == null &&
+                      (state == PetState.Sleeping || state == PetState.Cleaning || state == PetState.Playing);
+
+        if (!moving)
+        {
+            if (_wasIdleMoving)
+            {
+                _wasIdleMoving = false;
+                _idleMoveTime = 0f;
+                rt.localRotation = Quaternion.identity;
+                if (_bounceRoutine == null && _currentExpression != Expression.Eat) rt.localScale = _baseScale;
+            }
+            return;
+        }
+
+        if (!_wasIdleMoving) _idleMoveTime = 0f;
+        _wasIdleMoving = true;
+        _idleMoveTime += Time.deltaTime;
+        float t = _idleMoveTime;
+        float sx = 1f, sy = 1f, angle = 0f;
+
+        switch (state)
+        {
+            case PetState.Sleeping:
+                // 吸氣時橫向稍微變寬、高度稍微變矮，像肚子在起伏
+                float b = (Mathf.Sin(t * _sleepBreathSpeed * Mathf.PI * 2f) + 1f) * 0.5f;
+                sx = 1f + _sleepBreathAmount * b;
+                sy = 1f + _sleepBreathAmount * 0.5f * b;
+                break;
+            case PetState.Cleaning:
+                angle = Mathf.Sin(t * _cleanWiggleSpeed * Mathf.PI * 2f) * _cleanWiggleAngle;
+                break;
+            case PetState.Playing:
+                // 用 |sin| 做出一下一下的彈跳：落地時壓扁、彈起時拉長
+                float h = Mathf.Abs(Mathf.Sin(t * _playHopSpeed * Mathf.PI));
+                float squash = (h - 0.5f) * 2f * _playHopAmount;
+                sx = 1f - squash;
+                sy = 1f + squash;
+                break;
+        }
+
+        rt.localScale = new Vector3(_baseScale.x * sx, _baseScale.y * sy, _baseScale.z);
+        rt.localRotation = Quaternion.Euler(0f, 0f, angle);
+    }
+
     // ===== 事件處理 =====
 
     private void HandleStageChanged(GrowthStage stage) => ApplySprite();
@@ -134,6 +260,13 @@ public class PetVisualController : MonoBehaviour
 
     /// <summary>目前畫面上的角色圖（小遊戲接的角色會用到）</summary>
     public Sprite CurrentSprite => _petImage != null ? _petImage.sprite : null;
+
+    /// <summary>目前種類、目前階段的某個表情圖（結局畫面用，找不到回傳 null）</summary>
+    public Sprite GetSpriteFor(Expression expression)
+    {
+        PetStageData data = GetStageData();
+        return data != null ? data.GetSprite(expression) : null;
+    }
 
     /// <summary>目前寵物種類（沒有用四種寵物時回傳 null）</summary>
     public PetSpeciesData CurrentSpecies => _speciesPicker != null ? _speciesPicker.Current : null;
@@ -183,6 +316,8 @@ public class PetVisualController : MonoBehaviour
             // 生病沒有專屬圖時，固定用難過臉（再染綠色）
             if (_currentExpression == Expression.Sick && !data.HasOwnSprite(Expression.Sick))
                 sprite = data.GetSprite(Expression.Sad);
+            else if (_currentExpression == Expression.Eat && _chewShowNormal)
+                sprite = data.GetSprite(Expression.Normal);   // 咀嚼輪切：閉嘴那一格
             else
                 sprite = data.GetSprite(_currentExpression); // 表情 → 該階段 Normal
         }
